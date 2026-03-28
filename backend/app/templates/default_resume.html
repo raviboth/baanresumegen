@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+</head>
+<body>
+    <header class="resume-header">
+        <h1 class="name">{{ name }}</h1>
+        <p class="contact-line">
+            {%- set ns = namespace(parts=[]) -%}
+            {%- if phone -%}{%- set ns.parts = ns.parts + [phone] -%}{%- endif -%}
+            {%- if email -%}{%- set ns.parts = ns.parts + ['<a href="mailto:' ~ email ~ '">' ~ email ~ '</a>'] -%}{%- endif -%}
+            {%- for link in links -%}
+                {%- set ns.parts = ns.parts + ['<a href="' ~ link.url ~ '">' ~ link.label ~ '</a>'] -%}
+            {%- endfor -%}
+            {{ ns.parts | join(' | ') }}
+        </p>
+        {% if subtitle %}
+        <p class="subtitle-line">{{ subtitle }}</p>
+        {% endif %}
+    </header>
+
+    {% for section_key in section_order %}
+
+        {# --- Summary --- #}
+        {% if section_key == 'summary' and summary %}
+        <section class="resume-section">
+            {% if summary_title %}
+            <h2 class="section-header">{{ summary_title }}</h2>
+            <div class="section-rule"></div>
+            {% endif %}
+            <p class="summary-text">{{ summary }}</p>
+        </section>
+
+        {# --- Skills --- #}
+        {% elif section_key == 'skills' and skills %}
+        <section class="resume-section">
+            <h2 class="section-header">Skills</h2>
+            <div class="section-rule"></div>
+            {% for group in skills %}
+            <p class="skill-line"><strong>{{ group.category }}:</strong> {{ group['items'] | join(', ') }}</p>
+            {% endfor %}
+        </section>
+
+        {# --- Experience-based sections --- #}
+        {% elif section_key in sections %}
+        <section class="resume-section">
+            {% if section_key == 'work' %}
+            <h2 class="section-header">Work History</h2>
+            {% elif section_key == 'education' %}
+            <h2 class="section-header">Education</h2>
+            {% elif section_key == 'projects' %}
+            <h2 class="section-header">Projects</h2>
+            {% elif section_key == 'certifications' %}
+            <h2 class="section-header">Certifications</h2>
+            {% else %}
+            <h2 class="section-header">{{ section_key | replace('_', ' ') | title }}</h2>
+            {% endif %}
+            <div class="section-rule"></div>
+
+            {% for entry in sections[section_key] %}
+            <div class="entry">
+                <div class="entry-header">
+                    <div class="entry-left">
+                        {% if section_key == 'education' %}
+                        <span class="entry-title">{{ entry.title }}</span>
+                        <span class="entry-company">{{ entry.company }}</span>
+                        {% else %}
+                        <span class="entry-title">{{ entry.title }}</span>
+                        {% if entry.company %}
+                        <span class="entry-separator"> at </span>
+                        <span class="entry-company">{{ entry.company }}</span>
+                        {% endif %}
+                        {% endif %}
+                        {% if entry.gpa %}
+                        <span class="entry-gpa"> (GPA: {{ entry.gpa }})</span>
+                        {% endif %}
+                    </div>
+                    {% if entry.date_range %}
+                    <div class="entry-date">{{ entry.date_range }}</div>
+                    {% endif %}
+                </div>
+                {% if entry.bullets %}
+                <ul class="entry-bullets">
+                    {% for bullet in entry.bullets %}
+                    <li>{{ bullet }}</li>
+                    {% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </section>
+        {% endif %}
+
+    {% endfor %}
+</body>
+</html>
