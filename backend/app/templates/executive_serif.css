@@ -1,0 +1,150 @@
+/* BaanResumeGen — Executive Serif Resume Template */
+
+@page {
+    size: letter;
+    margin: 0.55in 0.75in;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Georgia", "Times New Roman", Times, serif;
+    font-size: 10.5pt;
+    line-height: 1.35;
+    color: #1a1a1a;
+}
+
+/* --- Header --- */
+
+.resume-header {
+    text-align: center;
+    margin-bottom: 6pt;
+    padding-bottom: 6pt;
+}
+
+.name {
+    font-size: 24pt;
+    font-weight: 700;
+    letter-spacing: 0.5pt;
+    color: #1a3a5c;
+    margin-bottom: 3pt;
+}
+
+.contact-line {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 9pt;
+    color: #555555;
+    letter-spacing: 0.2pt;
+}
+
+.contact-line a {
+    color: #1a3a5c;
+    text-decoration: none;
+}
+
+.subtitle-line {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 9.5pt;
+    color: #666666;
+    font-style: italic;
+    margin-top: 2pt;
+}
+
+/* --- Sections --- */
+
+.resume-section {
+    margin-top: 8pt;
+}
+
+.section-header {
+    font-size: 11pt;
+    font-weight: 700;
+    color: #1a3a5c;
+    text-transform: uppercase;
+    letter-spacing: 0.8pt;
+    margin-bottom: 0;
+}
+
+.section-rule {
+    border-top: 1.5px solid #1a3a5c;
+    margin-top: 2pt;
+    margin-bottom: 5pt;
+}
+
+/* --- Summary --- */
+
+.summary-text {
+    font-size: 10.5pt;
+    line-height: 1.4;
+    color: #333333;
+}
+
+/* --- Skills --- */
+
+.skill-line {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 10pt;
+    line-height: 1.35;
+    margin-bottom: 1.5pt;
+}
+
+/* --- Experience entries --- */
+
+.entry {
+    margin-bottom: 6pt;
+}
+
+.entry-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.entry-left {
+    flex: 1;
+}
+
+.entry-title {
+    font-size: 10.5pt;
+    font-weight: 700;
+}
+
+.entry-separator {
+    font-size: 10.5pt;
+}
+
+.entry-company {
+    font-size: 10.5pt;
+    font-style: italic;
+}
+
+.entry-gpa {
+    font-size: 10pt;
+    color: #555555;
+}
+
+.entry-date {
+    flex-shrink: 0;
+    text-align: right;
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: 9.5pt;
+    color: #555555;
+    margin-left: 12pt;
+    white-space: nowrap;
+}
+
+.entry-bullets {
+    margin-top: 2pt;
+    margin-left: 18pt;
+    list-style-type: disc;
+}
+
+.entry-bullets li {
+    font-size: 10.5pt;
+    line-height: 1.35;
+    margin-bottom: 1.5pt;
+}

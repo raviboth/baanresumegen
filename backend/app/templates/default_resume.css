@@ -1,0 +1,135 @@
+/* BaanResumeGen — Classic Professional Resume Template */
+
+@page {
+    size: letter;
+    margin: 0.5in 0.65in;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Calibri, "Segoe UI", Candara, Arial, sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.35;
+    color: #1a1a1a;
+}
+
+/* --- Header --- */
+
+.resume-header {
+    text-align: center;
+    margin-bottom: 4pt;
+}
+
+.name {
+    font-size: 22pt;
+    font-weight: bold;
+    letter-spacing: 0.3pt;
+    margin-bottom: 2pt;
+}
+
+.contact-line {
+    font-size: 10.5pt;
+    margin-bottom: 1pt;
+}
+
+.contact-line a {
+    color: #1155cc;
+    text-decoration: underline;
+}
+
+.subtitle-line {
+    font-size: 10.5pt;
+    color: #333333;
+}
+
+/* --- Sections --- */
+
+.resume-section {
+    margin-top: 6pt;
+}
+
+.section-header {
+    font-size: 12pt;
+    font-weight: bold;
+    margin-bottom: 0;
+}
+
+.section-rule {
+    border-top: 1px solid #555555;
+    margin-top: 2pt;
+    margin-bottom: 4pt;
+}
+
+/* --- Summary --- */
+
+.summary-text {
+    font-size: 10.5pt;
+    line-height: 1.35;
+}
+
+/* --- Skills --- */
+
+.skill-line {
+    font-size: 10.5pt;
+    line-height: 1.35;
+    margin-bottom: 1.5pt;
+}
+
+/* --- Experience entries --- */
+
+.entry {
+    margin-bottom: 5pt;
+}
+
+.entry-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+.entry-left {
+    flex: 1;
+}
+
+.entry-company {
+    font-size: 10.5pt;
+}
+
+.entry-separator {
+    font-size: 10.5pt;
+}
+
+.entry-title {
+    font-style: italic;
+    font-size: 10.5pt;
+}
+
+.entry-gpa {
+    font-size: 10.5pt;
+}
+
+.entry-date {
+    flex-shrink: 0;
+    text-align: right;
+    font-style: italic;
+    font-size: 10.5pt;
+    margin-left: 12pt;
+    white-space: nowrap;
+}
+
+.entry-bullets {
+    margin-top: 1.5pt;
+    margin-left: 20pt;
+    list-style-type: disc;
+}
+
+.entry-bullets li {
+    font-size: 10.5pt;
+    line-height: 1.35;
+    margin-bottom: 1.5pt;
+}
