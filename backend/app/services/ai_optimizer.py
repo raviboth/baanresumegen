@@ -2,14 +2,14 @@
 
 Supports two modes:
 - **keyword**: rule-based suggestions using the keyword analyzer
-- **ai**: Claude-powered rewriting via the Anthropic API
+- **ai**: LLM-powered rewriting via an OpenAI-compatible API
 """
 
 import json
 import logging
 from collections.abc import Sequence
 
-import anthropic
+import openai
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -21,8 +21,6 @@ from app.services.keyword_analyzer import extract_keywords, _collect_resume_text
 from app.services.settings import get_settings
 
 logger = logging.getLogger(__name__)
-
-_CLAUDE_MODEL = "claude-sonnet-4-20250514"
 
 
 # ---------------------------------------------------------------------------
@@ -122,23 +120,25 @@ def _get_summary(
     return " ".join(paragraphs)
 
 
-def _get_claude_api_key(db: Session) -> str:
-    """Retrieve and validate the Claude API key from app settings."""
+def _get_llm_config(db: Session) -> tuple[str, str | None, str]:
+    """Retrieve and validate the LLM configuration from app settings.
+
+    Returns (base_url, api_key, model).
+    """
     try:
         settings = get_settings(db)
     except HTTPException:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Claude API key not configured",
+            detail="LLM not configured. Set the endpoint URL in Settings.",
         )
 
-    api_key = settings.claude_api_key
-    if not api_key:
+    if not settings.llm_base_url:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Claude API key not configured",
+            detail="LLM endpoint URL not configured.",
         )
-    return api_key
+    return settings.llm_base_url, settings.llm_api_key, settings.llm_model
 
 
 # ---------------------------------------------------------------------------
@@ -231,7 +231,7 @@ def _keyword_optimize(
 
 
 # ---------------------------------------------------------------------------
-# AI mode (Claude API)
+# AI mode (OpenAI-compatible API)
 # ---------------------------------------------------------------------------
 
 def _build_ai_prompt(
@@ -240,7 +240,7 @@ def _build_ai_prompt(
     job_description: str,
     snippet: Snippet | None,
 ) -> str:
-    """Build the system + user prompt for Claude."""
+    """Build the prompt for the LLM."""
     bullets_section = ""
     for exp in experiences:
         if not exp.bullets:
@@ -298,8 +298,8 @@ def _ai_optimize(
     snippet: Snippet | None,
     job_description: str,
 ) -> dict:
-    """Generate AI-powered suggestions using Claude."""
-    api_key = _get_claude_api_key(db)
+    """Generate AI-powered suggestions using an OpenAI-compatible LLM."""
+    base_url, api_key, model = _get_llm_config(db)
 
     # Gather content
     experiences: Sequence[Experience] = []
@@ -311,40 +311,45 @@ def _ai_optimize(
     prompt = _build_ai_prompt(experiences, summary, job_description, snippet)
 
     try:
-        client = anthropic.Anthropic(api_key=api_key)
-        message = client.messages.create(
-            model=_CLAUDE_MODEL,
+        client = openai.OpenAI(base_url=base_url, api_key=api_key or "unused")
+        response = client.chat.completions.create(
+            model=model,
             max_tokens=4096,
+            temperature=0.3,
             messages=[{"role": "user", "content": prompt}],
         )
-    except anthropic.AuthenticationError as exc:
+    except openai.AuthenticationError as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Claude API authentication failed: {exc}",
+            detail=f"LLM authentication failed: {exc}",
         )
-    except anthropic.APIError as exc:
+    except openai.APIConnectionError as exc:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Claude API error: {exc}",
+            detail=f"Could not connect to LLM at {base_url}: {exc}",
+        )
+    except openai.APIError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"LLM API error: {exc}",
         )
 
     # Parse the response
-    raw_text = message.content[0].text.strip()
+    raw_text = response.choices[0].message.content.strip()
 
-    # Strip markdown code fences if Claude included them
+    # Strip markdown code fences if the model included them
     if raw_text.startswith("```"):
         lines = raw_text.split("\n")
-        # Remove first and last fence lines
         lines = [l for l in lines if not l.strip().startswith("```")]
         raw_text = "\n".join(lines).strip()
 
     try:
         parsed = json.loads(raw_text)
     except json.JSONDecodeError:
-        logger.warning("Failed to parse Claude response as JSON: %s", raw_text[:500])
+        logger.warning("Failed to parse LLM response as JSON: %s", raw_text[:500])
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="Claude returned invalid JSON. Please try again.",
+            detail="LLM returned invalid JSON. Please try again.",
         )
 
     return {
@@ -382,7 +387,7 @@ def optimize(
     job_description:
         The target job description text.
     mode:
-        ``"keyword"`` for rule-based or ``"ai"`` for Claude-powered.
+        ``"keyword"`` for rule-based or ``"ai"`` for LLM-powered.
 
     Returns
     -------

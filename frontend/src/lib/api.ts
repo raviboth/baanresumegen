@@ -114,9 +114,14 @@ async function request<T>(
   if (!response.ok) {
     let errorBody: unknown;
     try {
-      errorBody = await response.json();
+      const text = await response.text();
+      try {
+        errorBody = JSON.parse(text);
+      } catch {
+        errorBody = text;
+      }
     } catch {
-      errorBody = await response.text();
+      errorBody = response.statusText;
     }
     throw new ApiError(response.status, response.statusText, errorBody);
   }

@@ -24,9 +24,11 @@ export interface Settings {
   auto_export_on_compile: boolean;
   name_format: string;
   default_template_id: number | null;
-  claude_api_key: string | null;
-  claude_api_key_set: boolean;
-  claude_api_key_masked: string | null;
+  llm_base_url: string;
+  llm_api_key: string | null;
+  llm_api_key_set: boolean;
+  llm_api_key_masked: string | null;
+  llm_model: string;
   theme: string;
   updated_at: string;
 }

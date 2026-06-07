@@ -559,7 +559,7 @@ export default function JobOptimizer() {
             </Button>
             <p className="text-xs text-muted-foreground">
               {aiMode
-                ? "Claude rewrites your bullets and summary to match the JD"
+                ? "AI rewrites your bullets and summary to match the JD"
                 : "Appends missing keywords to your bullets and summary"}
             </p>
           </div>

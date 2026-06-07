@@ -37,7 +37,7 @@ A full-stack resume generator for building targeted resumes from a personal expe
 - **HTML/CSS Templates** -- Design resume layouts with Jinja2 templating. Four built-in templates (Classic Professional, Modern Minimal, Executive Serif, Compact Dense). No LaTeX required.
 - **Resume Builder** -- Three-panel interface: experience list (left), assembled resume (center), live PDF preview (right). Drag-and-drop section reordering.
 - **PDF Import** -- Upload an existing PDF resume to parse and import experiences, education, skills, and summaries into your experience bank. Rule-based parser with editable review step.
-- **Job Optimizer** -- Two-step workflow: analyze keyword gaps, then get suggestions via rule-based keyword fill or AI rewrite (Claude API). Accept/reject individual suggestions and save as variants.
+- **Job Optimizer** -- Two-step workflow: analyze keyword gaps, then get suggestions via rule-based keyword fill or AI rewrite (local LLM or any OpenAI-compatible API). Accept/reject individual suggestions and save as variants.
 - **Variants** -- Save job-specific overrides (reworded bullets, layout tweaks) without changing the base resume. Side-by-side diff comparison.
 - **Snippet Manager** -- Reusable Q&A answers (e.g. for cover letters or applications) linked to experiences and skills, auto-scored for relevance to job descriptions.
 - **Smart PDF Export** -- SHA256 hash-based versioning prevents duplicate exports. Organized as `~/Resumes/{resume-name}/LastName, FirstName.pdf` with a `versions/` subfolder.
@@ -49,7 +49,7 @@ A full-stack resume generator for building targeted resumes from a personal expe
 
 | Layer | Technologies |
 |-------|-------------|
-| Backend | FastAPI, SQLAlchemy, SQLite, Alembic, Jinja2, WeasyPrint, pdfplumber, Anthropic SDK |
+| Backend | FastAPI, SQLAlchemy, SQLite, Alembic, Jinja2, WeasyPrint, pdfplumber, OpenAI SDK |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, Radix UI, TanStack Query, React Router |
 | Testing | pytest + httpx (backend), Playwright (frontend) |
 
@@ -169,7 +169,7 @@ frontend/
 | `POST /api/snippets/relevant` | Score snippets against a job description |
 | `POST /api/import/parse` | Upload and parse a PDF resume |
 | `POST /api/import/commit` | Create experiences and resume from parsed import |
-| `POST /api/settings/verify-api-key` | Verify stored Claude API key |
+| `POST /api/settings/verify-llm` | Verify configured LLM connection |
 | `POST /api/data/export` | Full database export as JSON |
 | `POST /api/data/import` | Restore database from JSON |
 
@@ -179,14 +179,15 @@ Full interactive docs available at `http://localhost:8000/docs` (Swagger UI) whe
 
 The Job Optimizer offers two modes:
 
-- **Keyword Fill** (default) -- Rule-based suggestions that append missing keywords to your bullets and summary. No API key required.
-- **AI Rewrite** -- Claude rewrites your bullets and summary to naturally incorporate job description keywords. Requires an Anthropic API key.
+- **Keyword Fill** (default) -- Rule-based suggestions that append missing keywords to your bullets and summary. No LLM required.
+- **AI Rewrite** -- An LLM rewrites your bullets and summary to naturally incorporate job description keywords. Requires a running local AI server (llama.cpp, LM Studio, Ollama) or any OpenAI-compatible endpoint.
 
 To enable AI Rewrite:
 
-1. Go to **Settings** in the app
-2. Enter your Anthropic API key (stored encrypted in the local database)
-3. Click **Verify** to confirm the key works
+1. Start a local LLM server (e.g. `llama-server -m model.gguf`, LM Studio, or Ollama)
+2. Go to **Settings** in the app
+3. Select your LLM preset (or enter a custom endpoint URL and model name)
+4. Click **Verify** to confirm the connection works
 
 > **Note:** The optimization features are under construction and currently not working well. AI Rewrite is untested. Keyword fill and keyword analysis need further work.
 
@@ -209,7 +210,7 @@ PDF export requires WeasyPrint and its system dependencies (see above). If the s
 
 **This app is designed for local/personal use only.** Do not expose it to the public internet.
 
-- **API key handling**: The Claude API key is encrypted at rest (Fernet) but is returned in plaintext via `GET /api/settings` and included in database exports. There is no authentication on the API -- anyone with network access to the server can read your data and API key.
+- **API key handling**: The optional LLM API key is encrypted at rest (Fernet) but is returned in plaintext via `GET /api/settings` and included in database exports. There is no authentication on the API -- anyone with network access to the server can read your data and API key.
 - **No auth**: The API has no login, tokens, or access control. It trusts all requests from `localhost`.
 - **Data exports**: JSON backups created via Settings > Export Database contain the encrypted API key. If someone has both the export file and the `backend/.secret_key` file, they can decrypt it.
 

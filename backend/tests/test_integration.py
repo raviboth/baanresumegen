@@ -298,43 +298,45 @@ class TestOptimization:
         assert "bullet_suggestions" in data
         assert "summary_suggestion" in data
 
-    def test_ai_mode_with_mocked_anthropic(self, client, seed_resume, db_session):
-        """POST /api/optimize with mode=ai should call Claude and return suggestions."""
+    def test_ai_mode_with_mocked_openai(self, client, seed_resume, db_session):
+        """POST /api/optimize with mode=ai should call LLM and return suggestions."""
         from app.models import AppSettings
-        from app.services.encryption import encrypt_value
 
-        # Set a fake API key in settings
+        # Configure LLM endpoint in settings
         settings = db_session.query(AppSettings).first()
-        settings.claude_api_key = encrypt_value("sk-test-fake-key-1234")
+        settings.llm_base_url = "http://localhost:8080/v1"
+        settings.llm_model = "test-model"
         db_session.commit()
 
-        mock_response = MagicMock()
-        mock_response.content = [
-            MagicMock(
-                text=json.dumps(
+        mock_message = MagicMock()
+        mock_message.content = json.dumps(
+            {
+                "bullet_suggestions": [
                     {
-                        "bullet_suggestions": [
-                            {
-                                "experience_id": 1,
-                                "bullet_index": 0,
-                                "original": "Original bullet",
-                                "suggested": "Improved bullet with React and AWS",
-                            }
-                        ],
-                        "summary_suggestion": {
-                            "original": "Old summary",
-                            "suggested": "New summary with React expertise",
-                        },
-                        "snippet_suggestion": None,
+                        "experience_id": 1,
+                        "bullet_index": 0,
+                        "original": "Original bullet",
+                        "suggested": "Improved bullet with React and AWS",
                     }
-                )
-            )
-        ]
+                ],
+                "summary_suggestion": {
+                    "original": "Old summary",
+                    "suggested": "New summary with React expertise",
+                },
+                "snippet_suggestion": None,
+            }
+        )
+
+        mock_choice = MagicMock()
+        mock_choice.message = mock_message
+
+        mock_response = MagicMock()
+        mock_response.choices = [mock_choice]
 
         mock_client = MagicMock()
-        mock_client.messages.create.return_value = mock_response
+        mock_client.chat.completions.create.return_value = mock_response
 
-        with patch("app.services.ai_optimizer.anthropic.Anthropic", return_value=mock_client):
+        with patch("app.services.ai_optimizer.openai.OpenAI", return_value=mock_client):
             resp = client.post(
                 "/api/optimize",
                 json={
@@ -351,8 +353,15 @@ class TestOptimization:
         assert data["bullet_suggestions"][0]["suggested"] == "Improved bullet with React and AWS"
         assert data["summary_suggestion"]["suggested"] == "New summary with React expertise"
 
-    def test_ai_mode_without_api_key_returns_400(self, client, seed_resume):
-        """AI mode without a configured API key should return 400."""
+    def test_ai_mode_without_endpoint_returns_400(self, client, seed_resume, db_session):
+        """AI mode without a configured LLM endpoint should return 400."""
+        from app.models import AppSettings
+
+        # Clear the LLM base URL
+        settings = db_session.query(AppSettings).first()
+        settings.llm_base_url = ""
+        db_session.commit()
+
         resp = client.post(
             "/api/optimize",
             json={

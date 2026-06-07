@@ -12,7 +12,9 @@ export interface AppSettings {
   auto_export_on_compile?: boolean;
   name_format?: "last_first" | "first_last";
   default_template_id?: number | null;
-  claude_api_key?: string;
+  llm_base_url?: string;
+  llm_api_key?: string;
+  llm_model?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -44,15 +46,15 @@ export function useUpdateSettings() {
   });
 }
 
-export interface VerifyApiKeyResult {
+export interface VerifyLlmResult {
   valid: boolean;
   error?: string;
 }
 
-export function useVerifyApiKey() {
+export function useVerifyLlm() {
   return useMutation({
     mutationFn: () =>
-      post<VerifyApiKeyResult>("/api/settings/verify-api-key"),
+      post<VerifyLlmResult>("/api/settings/verify-llm"),
   });
 }
 

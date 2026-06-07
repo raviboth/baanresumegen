@@ -3,6 +3,7 @@
 from app.models.app_settings import AppSettings
 from app.models.experience import Experience
 from app.models.profile import Profile
+from app.models.skill import Skill
 from app.models.skill_category import SkillCategory
 from app.models.skill_pool import SkillPool
 from app.models.snippet import Snippet
@@ -15,6 +16,7 @@ __all__ = [
     "AppSettings",
     "Experience",
     "Profile",
+    "Skill",
     "SkillCategory",
     "SkillPool",
     "Snippet",

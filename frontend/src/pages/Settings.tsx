@@ -51,7 +51,7 @@ import {
 import {
   useAppSettings,
   useUpdateSettings,
-  useVerifyApiKey,
+  useVerifyLlm,
   useDataExport,
   useDataImport,
 } from "@/hooks/useSettings";
@@ -689,44 +689,45 @@ function TemplatesSection() {
 // Section 4: AI Integration
 // ---------------------------------------------------------------------------
 
+const LLM_PRESETS: Record<string, { url: string; model: string }> = {
+  "llama.cpp": { url: "http://localhost:8080/v1", model: "" },
+  "LM Studio": { url: "http://localhost:1234/v1", model: "" },
+  Ollama: { url: "http://localhost:11434/v1", model: "" },
+  Custom: { url: "", model: "" },
+};
+
 function friendlyVerifyMessage(result: { valid: boolean; error?: string }): {
   message: string;
   hint?: string;
 } {
   if (result.valid) {
-    return { message: "API key is valid — AI Rewrite is ready to use." };
+    return { message: "Connection successful — AI Rewrite is ready to use." };
   }
 
   const err = (result.error ?? "").toLowerCase();
 
-  if (err.includes("no api key")) {
+  if (err.includes("no llm endpoint")) {
     return {
-      message: "No API key found.",
-      hint: "Paste your key above and click Save first.",
+      message: "No endpoint URL configured.",
+      hint: "Enter your LLM server URL above and click Save first.",
     };
   }
   if (err.includes("authentication")) {
     return {
-      message: "This API key is not valid.",
-      hint: "Check that you copied the full key from console.anthropic.com.",
+      message: "Authentication failed.",
+      hint: "Check that your API key is correct.",
+    };
+  }
+  if (err.includes("could not connect")) {
+    return {
+      message: "Could not connect to the LLM server.",
+      hint: "Make sure your local AI server is running.",
     };
   }
   if (err.includes("permission")) {
     return {
-      message: "This API key doesn't have the required permissions.",
-      hint: "Check your API key settings at console.anthropic.com.",
-    };
-  }
-  if (err.includes("credit") || err.includes("billing") || err.includes("rate")) {
-    return {
-      message: "Your API account may not have credits.",
-      hint: "Add credits at console.anthropic.com.",
-    };
-  }
-  if (err.includes("api error") || err.includes("connection")) {
-    return {
-      message: "Could not reach the Claude API.",
-      hint: "Check your internet connection and try again.",
+      message: "Permission denied.",
+      hint: "Check your API key permissions.",
     };
   }
 
@@ -739,26 +740,51 @@ function friendlyVerifyMessage(result: { valid: boolean; error?: string }): {
 function AIIntegrationSection() {
   const { data: settings } = useAppSettings();
   const updateSettings = useUpdateSettings();
-  const verifyKey = useVerifyApiKey();
+  const verifyLlm = useVerifyLlm();
 
+  const [preset, setPreset] = useState<string | undefined>(undefined);
+  const [baseUrl, setBaseUrl] = useState<string | undefined>(undefined);
   const [apiKey, setApiKey] = useState<string | undefined>(undefined);
+  const [model, setModel] = useState<string | undefined>(undefined);
   const [showKey, setShowKey] = useState(false);
 
-  const resolvedKey = apiKey ?? settings?.claude_api_key ?? "";
+  const resolvedUrl = baseUrl ?? settings?.llm_base_url ?? "http://localhost:8080/v1";
+  const resolvedKey = apiKey ?? settings?.llm_api_key ?? "";
+  const resolvedModel = model ?? settings?.llm_model ?? "local-model";
+
+  // Detect preset from URL
+  const resolvedPreset =
+    preset ??
+    Object.entries(LLM_PRESETS).find(([, v]) => v.url === resolvedUrl)?.[0] ??
+    "Custom";
+
+  const handlePresetChange = (name: string) => {
+    setPreset(name);
+    const p = LLM_PRESETS[name];
+    if (p) {
+      setBaseUrl(p.url);
+      if (p.model) setModel(p.model);
+    }
+    verifyLlm.reset();
+  };
 
   const handleSave = () => {
-    verifyKey.reset();
+    verifyLlm.reset();
     updateSettings.mutate(
-      { claude_api_key: resolvedKey },
       {
-        onSuccess: () => toast.success("API key saved"),
-        onError: () => toast.error("Failed to save API key"),
+        llm_base_url: resolvedUrl,
+        llm_api_key: resolvedKey || undefined,
+        llm_model: resolvedModel,
+      },
+      {
+        onSuccess: () => toast.success("LLM settings saved"),
+        onError: () => toast.error("Failed to save LLM settings"),
       }
     );
   };
 
   const handleVerify = () => {
-    verifyKey.mutate(undefined, {
+    verifyLlm.mutate(undefined, {
       onSuccess: (result) => {
         const { message } = friendlyVerifyMessage(result);
         if (result.valid) {
@@ -767,7 +793,8 @@ function AIIntegrationSection() {
           toast.error(message);
         }
       },
-      onError: () => toast.error("Could not reach the server. Check your connection and try again."),
+      onError: () =>
+        toast.error("Could not reach the server. Check your connection and try again."),
     });
   };
 
@@ -776,22 +803,69 @@ function AIIntegrationSection() {
       <CardHeader>
         <CardTitle>AI Integration</CardTitle>
         <CardDescription>
-          Configure your Claude API key for AI-powered features.
+          Configure your local AI or OpenAI-compatible LLM for AI-powered features.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
+      <CardContent className="space-y-4">
+        {/* Preset selector */}
         <div className="space-y-2">
-          <Label htmlFor="claudeKey">Claude API key</Label>
+          <Label htmlFor="llmPreset">Preset</Label>
+          <Select value={resolvedPreset} onValueChange={handlePresetChange}>
+            <SelectTrigger id="llmPreset" className="w-full">
+              <SelectValue placeholder="Select a preset" />
+            </SelectTrigger>
+            <SelectContent>
+              {Object.keys(LLM_PRESETS).map((name) => (
+                <SelectItem key={name} value={name}>
+                  {name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Endpoint URL */}
+        <div className="space-y-2">
+          <Label htmlFor="llmUrl">Endpoint URL</Label>
+          <Input
+            id="llmUrl"
+            value={resolvedUrl}
+            onChange={(e) => {
+              setBaseUrl(e.target.value);
+              setPreset("Custom");
+              verifyLlm.reset();
+            }}
+            placeholder="http://localhost:8080/v1"
+          />
+        </div>
+
+        {/* Model name */}
+        <div className="space-y-2">
+          <Label htmlFor="llmModel">Model name</Label>
+          <Input
+            id="llmModel"
+            value={resolvedModel}
+            onChange={(e) => {
+              setModel(e.target.value);
+              verifyLlm.reset();
+            }}
+            placeholder="e.g. mistral, llama3, gpt-4o"
+          />
+        </div>
+
+        {/* API Key (optional) */}
+        <div className="space-y-2">
+          <Label htmlFor="llmKey">API key (optional)</Label>
           <div className="relative">
             <Input
-              id="claudeKey"
+              id="llmKey"
               type={showKey ? "text" : "password"}
               value={resolvedKey}
               onChange={(e) => {
                 setApiKey(e.target.value);
-                verifyKey.reset();
+                verifyLlm.reset();
               }}
-              placeholder="sk-ant-..."
+              placeholder="Not required for most local models"
               className="pr-10"
             />
             <button
@@ -810,30 +884,29 @@ function AIIntegrationSection() {
         </div>
 
         {/* Verification result */}
-        {verifyKey.data && (() => {
-          const { message, hint } = friendlyVerifyMessage(verifyKey.data);
-          return (
-            <div
-              className={`flex items-start gap-2 rounded-md px-3 py-2 text-sm ${
-                verifyKey.data.valid
-                  ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400"
-                  : "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400"
-              }`}
-            >
-              {verifyKey.data.valid ? (
-                <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
-              ) : (
-                <XCircle className="mt-0.5 size-4 shrink-0" />
-              )}
-              <div>
-                <p>{message}</p>
-                {hint && (
-                  <p className="mt-0.5 opacity-80">{hint}</p>
+        {verifyLlm.data &&
+          (() => {
+            const { message, hint } = friendlyVerifyMessage(verifyLlm.data);
+            return (
+              <div
+                className={`flex items-start gap-2 rounded-md px-3 py-2 text-sm ${
+                  verifyLlm.data.valid
+                    ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400"
+                    : "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-400"
+                }`}
+              >
+                {verifyLlm.data.valid ? (
+                  <CheckCircle2 className="mt-0.5 size-4 shrink-0" />
+                ) : (
+                  <XCircle className="mt-0.5 size-4 shrink-0" />
                 )}
+                <div>
+                  <p>{message}</p>
+                  {hint && <p className="mt-0.5 opacity-80">{hint}</p>}
+                </div>
               </div>
-            </div>
-          );
-        })()}
+            );
+          })()}
       </CardContent>
       <CardFooter className="gap-2">
         <Button onClick={handleSave} disabled={updateSettings.isPending}>
@@ -842,9 +915,9 @@ function AIIntegrationSection() {
         <Button
           variant="outline"
           onClick={handleVerify}
-          disabled={!resolvedKey || verifyKey.isPending}
+          disabled={!resolvedUrl || verifyLlm.isPending}
         >
-          {verifyKey.isPending ? (
+          {verifyLlm.isPending ? (
             <>
               <Loader2 className="size-4 animate-spin" />
               Verifying...
