@@ -46,3 +46,6 @@ class Profile(Base):
     snippets: Mapped[list["Snippet"]] = relationship(  # noqa: F821
         "Snippet", back_populates="profile", lazy="selectin"
     )
+    skills: Mapped[list["Skill"]] = relationship(  # noqa: F821
+        "Skill", back_populates="profile", lazy="selectin"
+    )

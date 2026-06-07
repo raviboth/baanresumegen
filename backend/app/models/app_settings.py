@@ -25,7 +25,13 @@ class AppSettings(Base):
     default_template_id: Mapped[int | None] = mapped_column(
         Integer, ForeignKey("templates.id"), nullable=True
     )
-    claude_api_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    llm_base_url: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default="http://localhost:8080/v1"
+    )
+    llm_api_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    llm_model: Mapped[str] = mapped_column(
+        String, nullable=False, server_default="local-model"
+    )
     theme: Mapped[str] = mapped_column(
         String, nullable=False, server_default="system"
     )
